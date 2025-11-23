@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Panimalar Chatbot</title>
+
+<style>
+    body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: linear-gradient(145deg, #d3e0ff, #f7f9ff);
+        margin: 0;
+        padding: 0;
+    }
+
+    h1 {
+        text-align: center;
+        margin-top: 40px;
+        color: #333;
+        font-weight: 600;
+    }
+
+    p {
+        text-align: center;
+        color: #555;
+        font-size: 18px;
+    }
+
+    /* Floating Chat Icon */
+    #chatIcon {
+        width: 65px;
+        height: 65px;
+        background: #0066ff;
+        border-radius: 50%;
+        position: fixed;
+        bottom: 25px;
+        right: 25px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: white;
+        font-size: 32px;
+        cursor: pointer;
+        box-shadow: 0px 6px 15px rgba(0,0,0,0.3);
+        z-index: 1000;
+        transition: 0.3s;
+    }
+    #chatIcon:hover {
+        transform: scale(1.1);
+        background: #0053cc;
+    }
+
+    /* Chat Window */
+    #chatWindow {
+        width: 360px;
+        height: 500px;
+        background: #ffffff;
+        position: fixed;
+        bottom: 100px;
+        right: 25px;
+        border-radius: 15px;
+        box-shadow: 0px 6px 20px rgba(0,0,0,0.3);
+        display: none;
+        flex-direction: column;
+        z-index: 999;
+        animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+        from { transform: translateY(30px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+
+    #chatHeader {
+        background: #0066ff;
+        color: white;
+        padding: 15px;
+        border-radius: 15px 15px 0 0;
+        text-align: center;
+        font-size: 20px;
+        font-weight: bold;
+    }
+
+    #chatMessages {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        background: #f5f7fb;
+    }
+
+    .bubble {
+        max-width: 80%;
+        padding: 10px 14px;
+        margin: 8px 0;
+        border-radius: 15px;
+        display: inline-block;
+        line-height: 1.4;
+        animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .user-msg {
+        text-align: right;
+    }
+    .user-msg .bubble {
+        background: #d0e3ff;
+        margin-left: 40px;
+        border-bottom-right-radius: 5px;
+    }
+
+    .bot-msg {
+        text-align: left;
+    }
+    .bot-msg .bubble {
+        background: #eaeaea;
+        margin-right: 40px;
+        border-bottom-left-radius: 5px;
+    }
+
+    #chatInputArea {
+        padding: 10px;
+        display: flex;
+        gap: 5px;
+        border-top: 1px solid #ddd;
+        background: #fff;
+    }
+
+    #chatInput {
+        flex: 1;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #aaa;
+        outline: none;
+    }
+
+    #sendBtn {
+        padding: 10px 14px;
+        background: #0066ff;
+        border: none;
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.2s;
+    }
+    #sendBtn:hover {
+        background: #004ecc;
+    }
+
+    a.chat-link {
+        color: #0066ff;
+        text-decoration: none;
+        font-weight: 600;
+    }
+    a.chat-link:hover {
+        text-decoration: underline;
+    }
+
+</style>
+</head>
+
+<body>
+
+<h1>Panimalar Engineering College Chatbot</h1>
+<p>Your AI assistant for college enquiries</p>
+
+<!-- Floating Chat Icon -->
+<div id="chatIcon" onclick="toggleChat()">💬</div>
+
+<!-- Chat Window -->
+<div id="chatWindow">
+    <div id="chatHeader">Panimalar Chatbot 🤖</div>
+    <div id="chatMessages"></div>
+
+    <div id="chatInputArea">
+        <input type="text" id="chatInput" placeholder="Type your message..." />
+        <button id="sendBtn" onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+
+function toggleChat() {
+    const win = document.getElementById("chatWindow");
+    win.style.display = win.style.display === "flex" ? "none" : "flex";
+}
+
+function formatBotReply(text) {
+    text = text.replace(
+        /\+91\s?90438\s?90983/g,
+        "<a class='chat-link' href='tel:+919043890983'>+91 90438 90983</a>"
+    );
+
+    text = text.replace(
+        /(http:\/\/panimalaradmission\.com\/?)/g,
+        "<a class='chat-link' href='http://panimalaradmission.com/' target='_blank'>panimalaradmission.com</a>"
+    );
+
+    return text;
+}
+
+function sendMessage() {
+    let userText = document.getElementById("chatInput").value;
+    if (userText === "") return;
+
+    let msgBox = document.getElementById("chatMessages");
+
+    msgBox.innerHTML += `
+        <div class='user-msg'>
+            <div class='bubble'><b>You:</b> ${userText}</div>
+        </div>`;
+
+    document.getElementById("chatInput").value = "";
+
+    fetch("/get_response", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ message: userText })
+    })
+    .then(res => res.json())
+    .then(data => {
+        let formatted = formatBotReply(data.reply);
+
+        msgBox.innerHTML += `
+            <div class='bot-msg'>
+                <div class='bubble'><b>Bot:</b> ${formatted}</div>
+            </div>`;
+
+        msgBox.scrollTop = msgBox.scrollHeight;
+    });
+}
+
+</script>
+
+</body>
+</html>

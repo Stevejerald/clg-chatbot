@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Floating Chatbot Widget</title>
+
+<style>
+    body {
+        font-family: Arial;
+        background: #f5f5f5;
+    }
+
+    /* Floating Chat Icon */
+    #chatIcon {
+        width: 60px;
+        height: 60px;
+        background: #007bff;
+        border-radius: 50%;
+        position: fixed;
+        bottom: 25px;
+        right: 25px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: white;
+        font-size: 30px;
+        cursor: pointer;
+        box-shadow: 0px 4px 10px rgba(0,0,0,0.3);
+        z-index: 1000;
+    }
+
+    /* Chat Window */
+    #chatWindow {
+        width: 350px;
+        height: 450px;
+        background: white;
+        position: fixed;
+        bottom: 100px;
+        right: 25px;
+        border-radius: 10px;
+        box-shadow: 0px 4px 10px rgba(0,0,0,0.3);
+        display: none;
+        flex-direction: column;
+        z-index: 999;
+    }
+
+    #chatHeader {
+        background: #007bff;
+        color: white;
+        padding: 12px;
+        border-radius: 10px 10px 0 0;
+        text-align: center;
+        font-weight: bold;
+    }
+
+    #chatMessages {
+        flex: 1;
+        padding: 10px;
+        overflow-y: auto;
+        background: #f7f7f7;
+    }
+
+    .user-msg {
+        text-align: right;
+        margin: 8px;
+    }
+
+    .bot-msg {
+        text-align: left;
+        margin: 8px;
+    }
+
+    #chatInputArea {
+        padding: 10px;
+        display: flex;
+        gap: 5px;
+        border-top: 1px solid #ddd;
+    }
+
+    #chatInput {
+        flex: 1;
+        padding: 8px;
+        border-radius: 5px;
+        border: 1px solid #aaa;
+        outline: none;
+    }
+
+    #sendBtn {
+        padding: 8px 12px;
+        background: #007bff;
+        border: none;
+        color: white;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- Floating Chat Icon -->
+<div id="chatIcon" onclick="toggleChat()">
+    💬
+</div>
+
+<!-- Chat Window -->
+<div id="chatWindow">
+    <div id="chatHeader">Panimalar Chatbot 🤖</div>
+    <div id="chatMessages"></div>
+
+    <div id="chatInputArea">
+        <input type="text" id="chatInput" placeholder="Type your message..." />
+        <button id="sendBtn" onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+function toggleChat() {
+    const win = document.getElementById("chatWindow");
+    win.style.display = win.style.display === "flex" ? "none" : "flex";
+}
+
+function sendMessage() {
+    let userText = document.getElementById("chatInput").value;
+    if (userText === "") return;
+
+    let msgBox = document.getElementById("chatMessages");
+    msgBox.innerHTML += `<div class='user-msg'><b>You:</b> ${userText}</div>`;
+    document.getElementById("chatInput").value = "";
+
+    fetch("/get_response", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ message: userText })
+    })
+    .then(res => res.json())
+    .then(data => {
+        msgBox.innerHTML += `<div class='bot-msg'><b>Bot:</b> ${data.reply}</div>`;
+        msgBox.scrollTop = msgBox.scrollHeight;
+    });
+}
+</script>
+
+</body>
+</html>
